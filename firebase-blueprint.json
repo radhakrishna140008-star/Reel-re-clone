@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "ReelProject": {
+      "title": "ReelProject",
+      "description": "A user's analyzed short-form video blueprint and recreation timeline project.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Project title (1-120 chars)."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Public reel or short URL (optional, empty string for local imports)."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["INSTAGRAM", "YOUTUBE_SHORTS", "TIKTOK", "LOCAL_VIDEO", "OTHER"],
+          "description": "Source video platform."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "ANALYZING", "READY", "EXPORTED"],
+          "description": "Project lifecycle status."
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Total duration in seconds (0-600)."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "description": "Aspect ratio string (e.g., 9:16)."
+        },
+        "resolution": {
+          "type": "string",
+          "description": "Source video resolution (e.g., 1080x1920)."
+        },
+        "fps": {
+          "type": "integer",
+          "description": "Frame rate in frames per second (1-240)."
+        },
+        "bpm": {
+          "type": "integer",
+          "description": "Estimated audio BPM (0-300)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated overview of the reel style and pacing."
+        },
+        "colorGradeName": {
+          "type": "string",
+          "description": "Detected or assigned color grade preset name."
+        },
+        "paletteHexes": {
+          "type": "array",
+          "description": "Dominant hex palette strings (up to 8)."
+        },
+        "brightness": {
+          "type": "number",
+          "description": "Color grade brightness offset (-1.0 to 1.0)."
+        },
+        "contrast": {
+          "type": "number",
+          "description": "Color grade contrast multiplier (0.0 to 3.0)."
+        },
+        "saturation": {
+          "type": "number",
+          "description": "Color grade saturation multiplier (0.0 to 3.0)."
+        },
+        "temperature": {
+          "type": "number",
+          "description": "Color grade temperature shift (-1.0 to 1.0)."
+        },
+        "shots": {
+          "type": "array",
+          "description": "Ordered shot breakdown maps (up to 60 shots)."
+        },
+        "beatMarkersSec": {
+          "type": "array",
+          "description": "Beat timestamp markers in seconds (up to 200)."
+        },
+        "blueprintJson": {
+          "type": "string",
+          "description": "Formatted structured JSON Reel Blueprint."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Creator shooting notes and checklist."
+        },
+        "matchScore": {
+          "type": "integer",
+          "description": "Percent of shot slots matched with user media (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceUrl",
+        "platform",
+        "status",
+        "durationSec",
+        "aspectRatio",
+        "resolution",
+        "fps",
+        "bpm",
+        "summary",
+        "colorGradeName",
+        "paletteHexes",
+        "brightness",
+        "contrast",
+        "saturation",
+        "temperature",
+        "shots",
+        "beatMarkersSec",
+        "blueprintJson",
+        "notes",
+        "matchScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ReelProject" },
+      "description": "User-owned ReelClone Studio projects containing analysis blueprints and timeline edits."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ReelClone Studio",
+  "description": "Analyze short-form videos into structured shot blueprints and recreate them with your own clips, text, and audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

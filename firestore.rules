@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatform(platform) {
+      return platform in ['INSTAGRAM', 'YOUTUBE_SHORTS', 'TIKTOK', 'LOCAL_VIDEO', 'OTHER'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['DRAFT', 'ANALYZING', 'READY', 'EXPORTED'];
+    }
+
+    function isValidReelProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.sourceUrl is string && data.sourceUrl.size() <= 500 &&
+        data.platform is string && isValidPlatform(data.platform) &&
+        data.status is string && isValidStatus(data.status) &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 600 &&
+        data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 16 &&
+        data.resolution is string && data.resolution.size() >= 1 && data.resolution.size() <= 24 &&
+        data.fps is int && data.fps >= 1 && data.fps <= 240 &&
+        data.bpm is int && data.bpm >= 0 && data.bpm <= 300 &&
+        data.summary is string && data.summary.size() <= 1000 &&
+        data.colorGradeName is string && data.colorGradeName.size() <= 80 &&
+        data.paletteHexes is list && data.paletteHexes.size() <= 8 &&
+          (data.paletteHexes.size() == 0 || data.paletteHexes[0] is string) &&
+        data.brightness is number && data.brightness >= -1 && data.brightness <= 1 &&
+        data.contrast is number && data.contrast >= 0 && data.contrast <= 3 &&
+        data.saturation is number && data.saturation >= 0 && data.saturation <= 3 &&
+        data.temperature is number && data.temperature >= -1 && data.temperature <= 1 &&
+        data.shots is list && data.shots.size() <= 60 &&
+          (data.shots.size() == 0 || data.shots[0] is map) &&
+        data.beatMarkersSec is list && data.beatMarkersSec.size() <= 200 &&
+          (data.beatMarkersSec.size() == 0 || data.beatMarkersSec[0] is number) &&
+        data.blueprintJson is string && data.blueprintJson.size() <= 100000 &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        data.matchScore is int && data.matchScore >= 0 && data.matchScore <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(projectId) &&
+        isValidReelProject(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'sourceUrl', 'platform', 'status',
+          'durationSec', 'aspectRatio', 'resolution', 'fps', 'bpm',
+          'summary', 'colorGradeName', 'paletteHexes',
+          'brightness', 'contrast', 'saturation', 'temperature',
+          'shots', 'beatMarkersSec', 'blueprintJson', 'notes',
+          'matchScore', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'sourceUrl', 'platform', 'status',
+          'durationSec', 'aspectRatio', 'resolution', 'fps', 'bpm',
+          'summary', 'colorGradeName', 'paletteHexes',
+          'brightness', 'contrast', 'saturation', 'temperature',
+          'shots', 'beatMarkersSec', 'blueprintJson', 'notes',
+          'matchScore', 'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isOwner(userId) &&
+        isValidId(projectId) &&
+        isValidReelProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'durationSec', 'aspectRatio', 'resolution',
+          'fps', 'bpm', 'summary', 'colorGradeName', 'paletteHexes',
+          'brightness', 'contrast', 'saturation', 'temperature',
+          'shots', 'beatMarkersSec', 'blueprintJson', 'notes',
+          'matchScore', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+  }
+}
