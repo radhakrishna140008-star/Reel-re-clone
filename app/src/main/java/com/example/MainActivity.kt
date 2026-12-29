@@ -107,19 +107,58 @@ private fun ReelCloneAppRoot(
     sharedText: String?,
     onSharedTextConsumed: () -> Unit
 ) {
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val context = LocalContext.current
+    val firebaseReady = remember(context) {
+        com.example.firebase.isFirebaseReady(context)
+    }
+
+    if (!firebaseReady) {
+        AuthScreen(
+            onAuthSuccess = {},
+            firebaseReady = false
+        )
+        return
+    }
+
+    var currentUser by remember {
+        mutableStateOf(
+            try {
+                Firebase.auth.currentUser
+            } catch (_: Exception) {
+                null
+            }
+        )
+    }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        try {
+            Firebase.auth.addAuthStateListener(listener)
+        } catch (_: Exception) {
+            // Firebase unavailable; stay on AuthScreen instead of crashing on launch.
+        }
+        onDispose {
+            try {
+                Firebase.auth.removeAuthStateListener(listener)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     val user = currentUser
     if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        AuthScreen(
+            onAuthSuccess = {
+                currentUser = try {
+                    Firebase.auth.currentUser
+                } catch (_: Exception) {
+                    null
+                }
+            },
+            firebaseReady = true
+        )
     } else {
         key(user.uid) {
             AuthenticatedStudioShell(

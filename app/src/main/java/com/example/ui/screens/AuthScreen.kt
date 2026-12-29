@@ -64,21 +64,32 @@ import com.example.ui.theme.StudioSurface
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    firebaseReady: Boolean = true
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {},
-            scope = scope
+    var errorMessage by remember(firebaseReady) {
+        mutableStateOf(
+            if (firebaseReady) {
+                null
+            } else {
+                "Firebase is not configured in this APK build (missing app/google-services.json). Add it to your repository or GitHub Secret GOOGLE_SERVICES_JSON and rebuild to enable Google Sign-In and cloud sync."
+            }
         )
+    }
+
+    LaunchedEffect(firebaseReady) {
+        if (firebaseReady) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = {},
+                scope = scope
+            )
+        }
     }
 
     val previewPainter = if (LocalInspectionMode.current) painterResource(R.drawable.img_studio_hero) else null
