@@ -71,7 +71,7 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee gradle-build.log || {
-            ERR_SUMMARY=$(grep -m 3 -E "What went wrong|FAILURE:|Could not|FAILED|Exception|not found|No matching" gradle-build.log | tr '\n' ' ' | cut -c1-400)
+            ERR_SUMMARY=$(grep -m 4 -E "^e: |^> Task .* FAILED|Caused by:" gradle-build.log | tr '\n' ' ' | cut -c1-450)
             echo "::error title=Gradle Build Failed::${ERR_SUMMARY:-See Build Debug APK step log}"
             exit 1
           }
